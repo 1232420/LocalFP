@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>环境信息 - LocalFP</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --green: #16a34a;
+      --amber: #d97706;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 18px;
+    }
+    .wrap { width: 100%; max-width: 860px; }
+    .hero {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .hero h1 { font-size: 22px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+    .pill {
+      font-size: 12px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: #dcfce7;
+      color: #15803d;
+      font-weight: 600;
+    }
+    .pill.temp { background: #fef3c7; color: #b45309; }
+    .ip-banner {
+      background: linear-gradient(135deg, #eff6ff, #f0fdf4);
+      border: 1px solid #bfdbfe;
+      border-radius: 14px;
+      padding: 20px 24px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .ip-main { font-size: 28px; font-weight: 700; letter-spacing: 0.4px; color: #0f172a; }
+    .ip-sub { font-size: 13.5px; color: #475569; margin-top: 4px; }
+    .clock-box { text-align: right; }
+    .clock-time { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; color: #0f172a; }
+    .clock-tz { font-size: 13px; color: #2563eb; margin-top: 2px; font-weight: 500; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .label { font-size: 12px; color: var(--muted); margin-bottom: 6px; display: flex; justify-content: space-between; }
+    .val { font-size: 14px; font-weight: 600; word-break: break-all; }
+    .ok-tag { color: #16a34a; font-weight: 600; }
+    .warn-tag { color: #d97706; font-weight: 600; }
+
+    .ua-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 18px;
+    }
+    .ua-val { font-family: Consolas, monospace; font-size: 12.5px; color: #334155; word-break: break-all; }
+
+    .links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .links a {
+      text-decoration: none;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 9px 14px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 500;
+      transition: all 0.15s;
+    }
+    .links a:hover { border-color: var(--primary); background: #f8fafc; }
+    .links a.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .links a.primary:hover { background: #1d4ed8; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hero">
+      <h1>
+        <span id="envName">LocalFP 独立环境</span>
+        <span id="envBadge" class="pill">隔离运行中</span>
+      </h1>
+      <div style="font-size:12.5px;color:var(--muted);">纯本地内核 · 零插件痕迹</div>
+    </div>
+
+    <div class="ip-banner">
+      <div>
+        <div style="font-size:12px;color:#475569;margin-bottom:4px;">当前出口 IP</div>
+        <div class="ip-main" id="ipText">检测中...</div>
+        <div class="ip-sub" id="ipLocation">正在读取网络与地区信息</div>
+      </div>
+      <div class="clock-box">
+        <div class="clock-time" id="localClock">--:--:--</div>
+        <div class="clock-tz" id="jsTimezone">时区读取中...</div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <div class="label"><span>浏览器实际时区 (Intl)</span><span id="tzMatch"></span></div>
+        <div class="val" id="valTz">-</div>
+      </div>
+      <div class="card">
+        <div class="label"><span>浏览器语言 (navigator)</span><span id="langMatch"></span></div>
+        <div class="val" id="valLang">-</div>
+      </div>
+      <div class="card">
+        <div class="label"><span>屏幕分辨率 &amp; 缩放</span><span class="ok-tag">原生继承</span></div>
+        <div class="val" id="valScreen">-</div>
+      </div>
+      <div class="card">
+        <div class="label"><span>代理通道</span></div>
+        <div class="val" id="valProxy">-</div>
+      </div>
+      <div class="card">
+        <div class="label"><span>指纹种子 &amp; 硬件参数</span></div>
+        <div class="val" id="valFp">-</div>
+      </div>
+      <div class="card">
+        <div class="label"><span>自动化标记 (webdriver)</span><span id="wdTag"></span></div>
+        <div class="val" id="valWd">-</div>
+      </div>
+    </div>
+
+    <div class="ua-card">
+      <div class="label"><span>User-Agent</span></div>
+      <div class="ua-val" id="valUa">-</div>
+    </div>
+
+    <div class="links">
+      <a class="primary" href="https://www.browserscan.net/">🔍 BrowserScan 指纹检测</a>
+      <a href="https://abrahamjuliot.github.io/creepjs/">🧪 CreepJS 深度检测</a>
+      <a href="https://browserleaks.com/ip">🌐 BrowserLeaks IP/WebRTC</a>
+      <a href="https://whoer.net/">🛡️ Whoer 伪装度</a>
+      <a href="https://www.google.com/">Google</a>
+    </div>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(location.search);
+    const sessionId = params.get('id') || '';
+
+    const jsTz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Unknown';
+    const jsLang = navigator.language || 'Unknown';
+    const jsLangs = (navigator.languages || []).join(', ');
+    const dpr = Number(window.devicePixelRatio.toFixed(2));
+
+    document.getElementById('jsTimezone').textContent = jsTz;
+    document.getElementById('valTz').textContent = jsTz;
+    document.getElementById('valLang').textContent = `${jsLang} (${jsLangs})`;
+    document.getElementById('valScreen').textContent = `${screen.width} × ${screen.height} · 缩放 ${Math.round(dpr * 100)}%`;
+    document.getElementById('valUa').textContent = navigator.userAgent;
+
+    const wd = navigator.webdriver;
+    document.getElementById('valWd').textContent = String(wd);
+    document.getElementById('wdTag').innerHTML = wd ? '<span class="warn-tag">⚠ 暴露</span>' : '<span class="ok-tag">✅ 正常隐藏</span>';
+
+    function tickClock() {
+      const now = new Date();
+      document.getElementById('localClock').textContent = now.toLocaleTimeString('en-GB', { hour12: false });
+    }
+    tickClock();
+    setInterval(tickClock, 1000);
+
+    async function loadSession() {
+      if (!sessionId) return;
+      try {
+        const res = await fetch(`/api/session/${encodeURIComponent(sessionId)}`);
+        const data = await res.json();
+        if (!data.ok) return;
+        const s = data.session;
+        document.getElementById('envName').textContent = s.name || '独立环境';
+        const badge = document.getElementById('envBadge');
+        if (s.isTemp) {
+          badge.textContent = '用完即焚（关闭自动清空）';
+          badge.className = 'pill temp';
+        }
+        document.getElementById('valProxy').textContent = s.effective?.proxy || '-';
+        document.getElementById('valFp').textContent = `Seed ${s.fingerprint || '-'} · ${navigator.hardwareConcurrency || '?'} 核 · ${navigator.platform}`;
+
+        if (s.geoInfo && s.geoInfo.ok) {
+          const g = s.geoInfo;
+          document.getElementById('ipText').textContent = g.ip;
+          document.getElementById('ipLocation').textContent = `${g.country} (${g.countryCode}) · ${g.region || ''} ${g.city || ''} · ${g.isp || ''}`;
+        } else {
+          document.getElementById('ipText').textContent = '未获取到 IP';
+          document.getElementById('ipLocation').textContent = s.geoInfo?.error || '可点击下方检测站查看';
+        }
+
+        const expectedTz = s.effective?.timezone;
+        if (expectedTz) {
+          document.getElementById('tzMatch').innerHTML =
+            jsTz === expectedTz ? '<span class="ok-tag">✅ 已对齐 IP</span>' : `<span class="warn-tag">目标 ${expectedTz}</span>`;
+        }
+        const expectedLang = s.effective?.lang;
+        if (expectedLang) {
+          document.getElementById('langMatch').innerHTML =
+            jsLang.toLowerCase() === expectedLang.toLowerCase()
+              ? '<span class="ok-tag">✅ 已对齐 IP</span>'
+              : `<span class="warn-tag">目标 ${expectedLang}</span>`;
+        }
+      } catch {
+        // ignore
+      }
+    }
+    loadSession();
+  </script>
+</body>
+</html>

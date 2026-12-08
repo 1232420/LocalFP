@@ -1,0 +1,15 @@
+# Local runtime data (cookies, profiles, cache) - NEVER commit!
+data/
+
+# Downloaded browser kernel binaries
+kernel/
+
+# Compiled Windows launcher & custom icons
+*.exe
+*.ico
+launcher/icon.ico
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db
