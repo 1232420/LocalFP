@@ -95,7 +95,7 @@ function loadProfiles() {
       {
         id: 'default-us',
         name: '常用干净环境 #1',
-        note: '走 Clash 代理，自动对齐出口 IP 时区与语言',
+        note: '走本地代理，自动对齐出口 IP 时区与语言',
         fingerprint: randomSeed(),
         brand: 'Chrome',
         platform: 'windows',
@@ -124,7 +124,7 @@ function saveProfiles(profiles) {
   fs.writeFileSync(PROFILES_FILE, JSON.stringify(profiles, null, 2), 'utf8');
 }
 
-// HTTP GET through an HTTP proxy (like Clash 127.0.0.1:7897) or direct
+// HTTP GET through an HTTP proxy (e.g. 127.0.0.1:7897) or direct
 function httpGetJson(targetUrl, proxyUrl, timeoutMs = 8000) {
   return new Promise((resolve, reject) => {
     const target = new URL(targetUrl);
@@ -261,7 +261,7 @@ function httpGetJson(targetUrl, proxyUrl, timeoutMs = 8000) {
 
 async function detectProxyGeo(proxyUrl) {
   const effectiveProxy = !proxyUrl || proxyUrl.trim() === '' || proxyUrl.trim() === 'direct' ? '' : proxyUrl.trim();
-  // Primary: ip-api.com (HTTP, super fast through Clash HTTP proxy or direct)
+  // Primary: ip-api.com (HTTP, fast through local HTTP proxy or direct)
   try {
     const data = await httpGetJson(
       'http://ip-api.com/json/?fields=status,message,country,countryCode,regionName,city,timezone,isp,query',
@@ -310,7 +310,7 @@ async function detectProxyGeo(proxyUrl) {
     return { ok: false, error: `检测出口 IP 失败: ${err.message}` };
   }
 
-  return { ok: false, error: '无法获取出口 IP 信息，请检查 Clash 是否开启及代理端口是否正确' };
+  return { ok: false, error: '无法获取出口 IP 信息，请检查本地代理是否开启及端口是否正确' };
 }
 
 function ensureDefaultSearchGoogle(userDataDir) {
@@ -423,7 +423,7 @@ async function launchBrowser(profile, { isTemp = false, openUrl = '' } = {}) {
     isTemp,
     tempDir: isTemp ? userDataDir : null,
     geoInfo,
-    effective: { timezone, lang, acceptLang, proxy: isDirect ? '直连（不走 Clash）' : rawProxy },
+    effective: { timezone, lang, acceptLang, proxy: isDirect ? '直连（绕过系统代理）' : rawProxy },
   };
 
   runningMap.set(runId, entry);
@@ -696,6 +696,6 @@ server.listen(PORT, HOST, () => {
   console.log(`  LocalFP 纯本地防指纹浏览器管理器已启动`);
   console.log(`  管理面板: http://${HOST}:${PORT}`);
   console.log(`  数据目录: ${DATA_DIR}`);
-  console.log(`  默认代理: ${DEFAULT_PROXY} (Clash)`);
+  console.log(`  默认代理: ${DEFAULT_PROXY}`);
   console.log(`================================================\n`);
 });

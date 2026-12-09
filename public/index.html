@@ -202,10 +202,10 @@
           <span class="badge">纯本地 · 零云端</span>
           <span id="kernelBadge" class="badge">检测内核中...</span>
         </h1>
-        <div class="sub">基于 fingerprint-chromium · 原生保持本机分辨率 · 自动对接 Clash 对齐时区与语言</div>
+        <div class="sub">基于 fingerprint-chromium · 原生保持本机分辨率 · 自动按代理出口对齐时区与语言</div>
       </div>
       <div class="actions">
-        <button onclick="checkClashProxy()">🌐 检测当前 Clash 出口 IP</button>
+        <button onclick="checkCurrentProxy()">🌐 检测当前出口 IP</button>
         <button class="primary" onclick="openModal()">+ 新建持久环境</button>
       </div>
     </header>
@@ -213,7 +213,7 @@
     <div class="status-bar">
       <div class="status-left">
         <div class="kv">本机屏幕分辨率：<strong id="screenRes">检测中</strong>（自动继承）</div>
-        <div class="kv">当前 Clash 出口：<strong id="clashInfo">未检测（点右上角测试）</strong></div>
+        <div class="kv">当前出口 IP：<strong id="proxyInfo">未检测（点右上角测试）</strong></div>
       </div>
       <div class="kv">运行中窗口：<strong id="runningCount">0</strong></div>
     </div>
@@ -221,12 +221,12 @@
     <div class="temp-box">
       <div>
         <h2>⚡ 一键开启「用完即焚」临时纯净窗口</h2>
-        <p>每次随机新指纹 + 自动按当前 Clash 出口 IP 对齐时区与语言，关闭窗口后自动清空全部缓存和 Cookie，最适合单次严风控注册。</p>
+        <p>每次随机新指纹 + 自动按当前代理出口 IP 对齐时区与语言，关闭窗口后自动清空全部缓存和 Cookie，适合单次独立环境使用。</p>
       </div>
       <div class="temp-controls">
         <select id="tempProxyMode" onchange="onTempProxyModeChange()">
-          <option value="clash">走 Clash (127.0.0.1:7897)</option>
-          <option value="direct">直连（不走 Clash）</option>
+          <option value="local">本地代理 (127.0.0.1:7897)</option>
+          <option value="direct">直连（绕过系统代理）</option>
           <option value="custom">自定义代理</option>
         </select>
         <input id="tempProxy" value="http://127.0.0.1:7897" style="width: 185px; display: none;" placeholder="例如 socks5://127.0.0.1:1080" />
@@ -259,8 +259,8 @@
           <label>网络模式</label>
           <div class="row">
             <select id="fProxyMode" onchange="onModalProxyModeChange()" style="width: 190px;">
-              <option value="clash">走 Clash (127.0.0.1:7897)</option>
-              <option value="direct">直连（不走 Clash）</option>
+              <option value="local">本地代理 (127.0.0.1:7897)</option>
+              <option value="direct">直连（绕过系统代理）</option>
               <option value="custom">自定义代理</option>
             </select>
             <input id="fProxy" value="http://127.0.0.1:7897" placeholder="代理地址" />
@@ -331,7 +331,7 @@
     function getTempProxyValue() {
       const mode = document.getElementById('tempProxyMode').value;
       if (mode === 'direct') return 'direct';
-      if (mode === 'clash') return 'http://127.0.0.1:7897';
+      if (mode === 'local') return 'http://127.0.0.1:7897';
       return document.getElementById('tempProxy').value.trim();
     }
 
@@ -339,13 +339,13 @@
       const mode = document.getElementById('tempProxyMode').value;
       const input = document.getElementById('tempProxy');
       input.style.display = mode === 'custom' ? '' : 'none';
-      if (mode === 'clash') input.value = 'http://127.0.0.1:7897';
+      if (mode === 'local') input.value = 'http://127.0.0.1:7897';
     }
 
     function getModalProxyValue() {
       const mode = document.getElementById('fProxyMode').value;
       if (mode === 'direct') return 'direct';
-      if (mode === 'clash') return 'http://127.0.0.1:7897';
+      if (mode === 'local') return 'http://127.0.0.1:7897';
       return document.getElementById('fProxy').value.trim();
     }
 
@@ -356,7 +356,7 @@
         input.value = '';
         input.placeholder = '已选择直连（启动时自动加 --no-proxy-server）';
         input.disabled = true;
-      } else if (mode === 'clash') {
+      } else if (mode === 'local') {
         input.value = 'http://127.0.0.1:7897';
         input.disabled = false;
       } else {
@@ -417,7 +417,7 @@
               <span class="badge ${p.running ? 'ok' : ''}">${p.running ? '运行中 PID ' + p.pid : '未启动'}</span>
             </div>
             <div class="meta">
-              <span>网络：<b>${escapeHtml(!p.proxy || p.proxy === 'direct' ? '直连（不走 Clash）' : p.proxy)}</b></span>
+              <span>网络：<b>${escapeHtml(!p.proxy || p.proxy === 'direct' ? '直连（绕过系统代理）' : p.proxy)}</b></span>
               <span>种子：<b>${p.fingerprint}</b></span>
               <span>时区：<b>${escapeHtml(eff ? eff.timezone : (p.autoGeo ? '启动时自动对齐' : p.timezone))}</b></span>
               <span>语言：<b>${escapeHtml(eff ? eff.lang : (p.autoGeo ? '启动时自动对齐' : p.lang))}</b></span>
@@ -441,9 +441,9 @@
       return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     }
 
-    async function checkClashProxy() {
+    async function checkCurrentProxy() {
       const proxy = getTempProxyValue();
-      const infoEl = document.getElementById('clashInfo');
+      const infoEl = document.getElementById('proxyInfo');
       infoEl.textContent = '检测中...';
       const r = await api('/api/check-proxy', { method: 'POST', body: JSON.stringify({ proxy }) });
       if (r.ok) {
@@ -546,7 +546,7 @@
         if (!pv || pv === 'direct') {
           document.getElementById('fProxyMode').value = 'direct';
         } else if (pv === 'http://127.0.0.1:7897') {
-          document.getElementById('fProxyMode').value = 'clash';
+          document.getElementById('fProxyMode').value = 'local';
         } else {
           document.getElementById('fProxyMode').value = 'custom';
           document.getElementById('fProxy').value = pv;
@@ -568,7 +568,7 @@
         document.getElementById('modalTitle').textContent = '新建持久环境';
         document.getElementById('fName').value = `干净环境 #${profilesCache.length + 1}`;
         document.getElementById('fNote').value = '';
-        document.getElementById('fProxyMode').value = 'clash';
+        document.getElementById('fProxyMode').value = 'local';
         onModalProxyModeChange();
         document.getElementById('fAutoGeo').checked = true;
         document.getElementById('fTimezone').value = 'America/Los_Angeles';

@@ -14,7 +14,7 @@ No account login, no cloud sync, no `npm install`, no profile limits — built f
 - **Zero Dependencies**: Single-file Node.js backend (`server.mjs`) + vanilla HTML/CSS/JS frontend.
 - **Auto GeoIP Alignment**: Detects proxy exit IP before launch and automatically aligns `--timezone`, `--lang`, `--accept-lang`, with `--disable-non-proxied-udp` enabled by default to prevent WebRTC IP leaks.
 - **Flexible Network Modes**:
-  - Local Clash proxy (`http://127.0.0.1:7897` by default)
+  - Default local HTTP proxy (`http://127.0.0.1:7897`, customizable)
   - **True Direct Mode**: passes `--no-proxy-server` to bypass system proxy
   - Custom HTTP / SOCKS5 proxy
 - **Disposable Temp Window**: One-click clean window with a fresh random fingerprint seed that automatically deletes its temp profile directory upon exit.
